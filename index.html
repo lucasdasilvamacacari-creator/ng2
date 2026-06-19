@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nexus Gym</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0E0E10">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="assets/icon-192.png">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        nx: {
+                            main: '#0E0E10',
+                            sec: '#18181B',
+                            card: '#1F1F23',
+                            brand: '#9146FF',
+                            hover: '#772CE8',
+                            text: '#EFEFF1',
+                            muted: '#ADADB8',
+                            success: '#4ade80',
+                            error: '#f87171'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .nav-btn.active { background-color: #1F1F23; color: #9146FF; }
+
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOutRight { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+        .toast { animation: slideInRight 0.3s ease-out forwards; }
+        .toast.closing { animation: fadeOutRight 0.3s ease-in forwards; }
+    </style>
+</head>
+<body class="bg-nx-main text-nx-text font-sans antialiased overflow-x-hidden pb-20 md:pb-0 md:pl-64 flex min-h-screen transition-colors duration-300">
+
+    <nav class="fixed bottom-0 w-full md:w-64 md:h-screen md:left-0 bg-nx-sec border-t md:border-t-0 md:border-r border-nx-card z-40 flex flex-row md:flex-col justify-around md:justify-start p-3 md:p-6 shadow-2xl" aria-label="Navegação Principal">
+        <div class="hidden md:flex items-center gap-3 mb-10 text-nx-brand">
+            <i data-lucide="activity" class="w-8 h-8"></i>
+            <span class="text-2xl font-bold text-nx-text tracking-tight">NEXUS</span>
+        </div>
+        
+        <button onclick="UI.switchView('dashboard')" class="nav-btn active flex md:flex-row flex-col items-center gap-1 md:gap-4 p-2 md:p-3 rounded-xl hover:bg-nx-card transition-all w-full md:justify-start" aria-label="Ir para o Início">
+            <i data-lucide="layout-dashboard"></i> <span class="text-xs md:text-base font-medium">Início</span>
+        </button>
+        <button onclick="UI.switchView('workouts')" class="nav-btn flex md:flex-row flex-col items-center gap-1 md:gap-4 p-2 md:p-3 rounded-xl hover:bg-nx-card transition-all w-full md:justify-start mt-0 md:mt-2" aria-label="Ver meus treinos">
+            <i data-lucide="dumbbell"></i> <span class="text-xs md:text-base font-medium">Treinos</span>
+        </button>
+        <button onclick="UI.switchView('nutrition')" class="nav-btn flex md:flex-row flex-col items-center gap-1 md:gap-4 p-2 md:p-3 rounded-xl hover:bg-nx-card transition-all w-full md:justify-start mt-0 md:mt-2" aria-label="Ver plano de nutrição">
+            <i data-lucide="apple"></i> <span class="text-xs md:text-base font-medium">Nutrição</span>
+        </button>
+        <button onclick="UI.switchView('analytics')" class="nav-btn flex md:flex-row flex-col items-center gap-1 md:gap-4 p-2 md:p-3 rounded-xl hover:bg-nx-card transition-all w-full md:justify-start mt-0 md:mt-2" aria-label="Ver gráficos de evolução">
+            <i data-lucide="trending-up"></i> <span class="text-xs md:text-base font-medium">Evolução</span>
+        </button>
+        <button onclick="UI.switchView('settings')" class="nav-btn hidden md:flex items-center gap-4 p-3 rounded-xl hover:bg-nx-card transition-all w-full justify-start mt-auto text-nx-muted hover:text-nx-text" aria-label="Configurações do sistema">
+            <i data-lucide="settings"></i> <span class="font-medium">Configurações</span>
+        </button>
+    </nav>
+
+    <main class="flex-1 w-full max-w-7xl mx-auto p-4 md:p-8 pt-6">
+        
+        <header class="md:hidden flex justify-between items-center mb-6">
+            <div class="flex items-center gap-2 text-nx-brand">
+                <i data-lucide="activity" class="w-6 h-6"></i>
+                <span class="text-xl font-bold text-nx-text">NEXUS</span>
+            </div>
+            <button onclick="UI.switchView('settings')" class="text-nx-muted hover:text-nx-text" aria-label="Configurações">
+                <i data-lucide="settings" class="w-6 h-6"></i>
+            </button>
+        </header>
+
+        <section id="view-dashboard" class="view-section active animate-fade-in">
+            <div class="flex justify-between items-end mb-8">
+                <div>
+                    <h1 class="text-3xl md:text-4xl font-bold mb-1">Visão Geral</h1>
+                    <p class="text-nx-muted text-sm md:text-base" id="date-display">Carregando...</p>
+                </div>
+                <div class="text-right flex flex-col items-end">
+                    <div class="text-nx-brand font-bold text-2xl flex items-center gap-2" id="score-display">
+                        <i data-lucide="zap" class="w-5 h-5 fill-nx-brand"></i> 0
+                    </div>
+                    <p class="text-xs text-nx-muted uppercase tracking-wider">Nexus Score</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-nx-card rounded-2xl p-4 border border-nx-sec relative overflow-hidden group">
+                    <div class="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity"><i data-lucide="flame" class="w-12 h-12 text-nx-brand"></i></div>
+                    <p class="text-nx-muted text-xs md:text-sm mb-1">Streak Atual</p>
+                    <p class="text-2xl font-bold"><span id="streak-count">0</span> dias</p>
+                </div>
+                <div class="bg-nx-card rounded-2xl p-4 border border-nx-sec">
+                    <p class="text-nx-muted text-xs md:text-sm mb-1">Treinos / Semana</p>
+                    <p class="text-2xl font-bold"><span id="week-workouts">0</span>/5</p>
+                </div>
+                <div class="bg-nx-card rounded-2xl p-4 border border-nx-sec">
+                    <p class="text-nx-muted text-xs md:text-sm mb-1">Calorias Hoje</p>
+                    <p class="text-2xl font-bold text-nx-success"><span id="dash-cals">0</span></p>
+                </div>
+                <div class="bg-nx-card rounded-2xl p-4 border border-nx-sec">
+                    <p class="text-nx-muted text-xs md:text-sm mb-1">Peso Atual</p>
+                    <p class="text-2xl font-bold"><span id="dash-weight">--</span> kg</p>
+                </div>
+            </div>
+
+            <div class="bg-nx-card rounded-2xl p-6 mb-8 border border-nx-sec">
+                <h2 class="text-lg font-bold mb-4">Metas e Hábitos Diários</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <button onclick="Routines.checkHabit('Água')" class="flex items-center gap-3 bg-nx-sec hover:bg-nx-brand/10 p-3 rounded-xl transition-all border border-transparent hover:border-nx-brand/30 text-left">
+                        <div class="p-2 bg-blue-500/10 text-blue-400 rounded-lg"><i data-lucide="droplet" class="w-5 h-5"></i></div>
+                        <div><p class="font-medium text-sm">Bater Água</p><p class="text-xs text-nx-muted">Meta: 3L</p></div>
+                    </button>
+                    <button onclick="Routines.checkHabit('Sono')" class="flex items-center gap-3 bg-nx-sec hover:bg-nx-brand/10 p-3 rounded-xl transition-all border border-transparent hover:border-nx-brand/30 text-left">
+                        <div class="p-2 bg-indigo-500/10 text-indigo-400 rounded-lg"><i data-lucide="moon" class="w-5 h-5"></i></div>
+                        <div><p class="font-medium text-sm">Dormir 7h+</p><p class="text-xs text-nx-muted">Descanso</p></div>
+                    </button>
+                    <button onclick="Routines.checkHabit('Cardio')" class="flex items-center gap-3 bg-nx-sec hover:bg-nx-brand/10 p-3 rounded-xl transition-all border border-transparent hover:border-nx-brand/30 text-left">
+                        <div class="p-2 bg-orange-500/10 text-orange-400 rounded-lg"><i data-lucide="footprints" class="w-5 h-5"></i></div>
+                        <div><p class="font-medium text-sm">Cardio</p><p class="text-xs text-nx-muted">Meta: 30min</p></div>
+                    </button>
+                    <button onclick="Routines.checkHabit('Alimentação')" class="flex items-center gap-3 bg-nx-sec hover:bg-nx-brand/10 p-3 rounded-xl transition-all border border-transparent hover:border-nx-brand/30 text-left">
+                        <div class="p-2 bg-nx-success/10 text-nx-success rounded-lg"><i data-lucide="salad" class="w-5 h-5"></i></div>
+                        <div><p class="font-medium text-sm">Dieta 100%</p><p class="text-xs text-nx-muted">Macros batidos</p></div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-nx-card rounded-2xl p-6 border border-nx-sec">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold">Treino de Hoje</h2>
+                        <button onclick="UI.switchView('workouts')" class="text-sm text-nx-brand hover:text-nx-hover transition-colors font-medium">Ver todos</button>
+                    </div>
+                    <div id="today-workout-container" class="flex flex-col gap-3"></div>
+                </div>
+
+                <div class="bg-nx-card rounded-2xl p-6 border border-nx-sec">
+                    <h2 class="text-xl font-bold mb-4">Consistência Semanal</h2>
+                    <div class="relative h-48 w-full"><canvas id="miniChart"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-workouts" class="view-section hidden animate-fade-in">
+            <div class="flex justify-between items-center mb-8">
+                <h1 class="text-3xl font-bold">Meus Treinos</h1>
+                <button onclick="UI.openModal('modal-workout')" class="bg-nx-brand hover:bg-nx-hover text-white px-4 py-2 rounded-xl flex items-center gap-2 transition-all shadow-lg shadow-nx-brand/20">
+                    <i data-lucide="plus" class="w-5 h-5"></i> <span>Novo Treino</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="workouts-list"></div>
+        </section>
+
+        <section id="view-nutrition" class="view-section hidden animate-fade-in">
+            <div class="flex justify-between items-center mb-8">
+                <h1 class="text-3xl font-bold">Diário Nutricional</h1>
+                <button onclick="UI.openModal('modal-meal')" class="bg-nx-brand hover:bg-nx-hover text-white px-4 py-2 rounded-xl flex items-center gap-2 transition-all shadow-lg shadow-nx-brand/20">
+                    <i data-lucide="plus" class="w-5 h-5"></i> <span>Adicionar Refeição</span>
+                </button>
+            </div>
+
+            <div class="bg-nx-card rounded-2xl p-6 mb-8 border border-nx-sec">
+                <h2 class="text-lg font-medium mb-4 text-nx-muted">Macros Absorvidos Hoje</h2>
+                <div class="grid grid-cols-4 gap-4 text-center">
+                    <div><p class="text-2xl font-bold text-white" id="macro-cals">0</p><p class="text-xs text-nx-muted uppercase">Kcal</p></div>
+                    <div><p class="text-xl font-bold text-blue-400" id="macro-carb">0g</p><p class="text-xs text-nx-muted uppercase">Carb</p></div>
+                    <div><p class="text-xl font-bold text-nx-success" id="macro-prot">0g</p><p class="text-xs text-nx-muted uppercase">Prot</p></div>
+                    <div><p class="text-xl font-bold text-yellow-500" id="macro-fat">0g</p><p class="text-xs text-nx-muted uppercase">Gord</p></div>
+                </div>
+            </div>
+
+            <div class="space-y-4" id="meals-list"></div>
+        </section>
+
+        <section id="view-analytics" class="view-section hidden animate-fade-in">
+            <h1 class="text-3xl font-bold mb-8">Métricas de Evolução</h1>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-nx-card p-6 rounded-2xl border border-nx-sec">
+                    <h3 class="font-medium text-nx-muted mb-4">Progressão Quilo-Volume (Total Levantado)</h3>
+                    <div class="h-64"><canvas id="chart-volume"></canvas></div>
+                </div>
+                <div class="bg-nx-card p-6 rounded-2xl border border-nx-sec">
+                    <h3 class="font-medium text-nx-muted mb-4">Massa Corporal Histórica (kg)</h3>
+                    <div class="h-64"><canvas id="chart-weight"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-settings" class="view-section hidden animate-fade-in">
+            <h1 class="text-3xl font-bold mb-8">Configurações</h1>
+            <div class="bg-nx-card rounded-2xl p-6 border border-nx-sec max-w-2xl">
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="font-medium text-lg mb-2">Definições de Metas</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm text-nx-muted mb-1">Calorias Diárias (Kcal)</label>
+                                <input type="number" id="set-cals" class="w-full bg-nx-sec border border-nx-sec rounded-lg px-4 py-2 text-white outline-none focus:border-nx-brand">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-nx-muted mb-1">Peso Alvo (kg)</label>
+                                <input type="number" id="set-weight" class="w-full bg-nx-sec border border-nx-sec rounded-lg px-4 py-2 text-white outline-none focus:border-nx-brand">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-4 border-t border-nx-sec">
+                        <h3 class="font-medium text-lg mb-4">Gerenciamento de Dados</h3>
+                        <div class="flex flex-wrap gap-3">
+                            <button onclick="Storage.exportData()" class="bg-nx-sec hover:bg-zinc-800 text-white px-4 py-2 rounded-xl text-sm transition-colors flex items-center gap-2">
+                                <i data-lucide="download" class="w-4 h-4"></i> Exportar JSON
+                            </button>
+                            <label class="bg-nx-sec hover:bg-zinc-800 text-white px-4 py-2 rounded-xl text-sm transition-colors flex items-center gap-2 cursor-pointer">
+                                <i data-lucide="upload" class="w-4 h-4"></i> Importar JSON
+                                <input type="file" class="hidden" accept=".json" onchange="Storage.importData(event)">
+                            </label>
+                            <button onclick="Storage.factoryReset()" class="bg-nx-error/10 text-nx-error hover:bg-nx-error/20 px-4 py-2 rounded-xl text-sm transition-colors flex items-center gap-2 ml-auto">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i> Resetar Tudo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="global-timer" class="fixed bottom-24 md:bottom-8 right-4 md:right-8 bg-nx-brand text-white p-4 rounded-full shadow-2xl shadow-nx-brand/40 flex items-center gap-3 transform translate-y-32 transition-transform duration-500 z-50">
+        <i data-lucide="timer" class="w-6 h-6 animate-pulse"></i>
+        <span id="timer-display" class="font-mono text-xl font-bold w-16 text-center">00:00</span>
+        <button onclick="Timer.stop()" class="hover:bg-white/20 p-1 rounded-full" aria-label="Fechar Timer"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+
+    <div id="modal-workout" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity">
+        <div class="bg-nx-card w-full max-w-lg rounded-2xl border border-nx-sec shadow-2xl transform scale-95 transition-transform duration-300 p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Novo Treino</h3>
+                <button onclick="UI.closeModal('modal-workout')" class="text-nx-muted hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-sm text-nx-muted mb-1">Nome da Divisão</label>
+                    <input type="text" id="workout-name" class="w-full bg-nx-sec border border-nx-sec rounded-lg px-4 py-2 text-white outline-none focus:border-nx-brand" placeholder="Ex: Superior A - Peito e Ombro">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-nx-muted mb-1">Foco / Objetivo</label>
+                        <select id="workout-focus" class="w-full bg-nx-sec border border-nx-sec rounded-lg px-4 py-2 text-white outline-none focus:border-nx-brand">
+                            <option value="Hipertrofia">Hipertrofia</option>
+                            <option value="Força">Força</option>
+                            <option value="Resistência">Resistência</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-nx-muted mb-1">Estrutura</label>
+                        <select id="workout-split" class="w-full bg-nx-sec border border-nx-sec rounded-lg px-4 py-2 text-white outline-none focus:border-nx-brand">
+                            <option value="ABC">ABC</option>
+                            <option value="PPL">Push Pull Legs</option>
+                            <option value="FullBody">Full Body</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button onclick="UI.closeModal('modal-workout')" class="px-4 py-2 rounded-xl text-nx-muted hover:bg-nx-sec transition-colors">Cancelar</button>
+                <button onclick="Workouts.save()" class="bg-nx-brand hover:bg-nx-hover text-white px-6 py-2 rounded-xl transition-colors font-medium">Criar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-meal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity">
+        <div class="bg-nx-card w-full max-w-lg rounded-2xl border border-nx-sec shadow-2xl transform scale-95 transition-transform duration-300 p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Adicionar Refeição</h3>
+                <button onclick="UI.closeModal('modal-meal')" class="text-nx-muted hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-sm text-nx-muted mb-1">Nome do Alimento / Refeição</label>
+                    <input type="text" id="meal-name" class="w-full bg-nx-sec border border-nx-sec rounded-lg px-4 py-2 text-white outline-none focus:border-nx-brand" placeholder="Ex: Shake de Proteína ou Almoço">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-nx-muted mb-1">Calorias (kcal)</label>
+                        <input type="number" id="meal-cals" class="w-full bg-nx-sec border border-nx-sec rounded-lg px-4 py-2 text-white outline-none focus:border-nx-brand" placeholder="450">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-nx-muted mb-1">Proteínas (g)</label>
+                        <input type="number" id="meal-prot" class="w-full bg-nx-sec border border-nx-sec rounded-lg px-4 py-2 text-white outline-none focus:border-nx-brand" placeholder="30">
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button onclick="UI.closeModal('modal-meal')" class="px-4 py-2 rounded-xl text-nx-muted hover:bg-nx-sec transition-colors">Cancelar</button>
+                <button onclick="Nutrition.save()" class="bg-nx-brand hover:bg-nx-hover text-white px-6 py-2 rounded-xl transition-colors font-medium">Adicionar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2"></div>
+
+    <script>
+        // ==========================================
+        // 1. ENGINE DE PERSISTÊNCIA (STORAGE)
+        // ==========================================
+        const Storage = {
+            KEY: 'nexus_gym_db',
+            init() {
+                if (!localStorage.getItem(this.KEY)) {
+                    const defaultData = {
+                        user: { name: 'Atleta', calsGoal: 2500, weight: 78 },
+                        workouts: [
+                            { id: 1, name: 'Treino A - Peitoral Superior e Tríceps', split: 'ABC', focus: 'Hipertrofia', duration: '55 min' },
+                            { id: 2, name: 'Treino B - Dorsal Completa e Bíceps', split: 'ABC', focus: 'Hipertrofia', duration: '60 min' }
+                        ],
+                        meals: [
+                            { id: 1, name: 'Café da manhã (Ovos e Aveia)', cals: 520, prot: 32, time: '07:30' },
+                            { id: 2, name: 'Almoço padrão de performance', cals: 780, prot: 48, time: '12:45' }
+                        ],
+                        logs: [],
+                        score: 72
+                    };
+                    this.saveAll(defaultData);
+                }
+            },
+            getAll() { return JSON.parse(localStorage.getItem(this.KEY)); },
+            saveAll(data) { localStorage.setItem(this.KEY, JSON.stringify(data)); },
+            update(key, value) {
+                const data = this.getAll();
+                data[key] = value;
+                this.saveAll(data);
+            },
+            exportData() {
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(this.getAll()));
+                const node = document.createElement('a');
+                node.setAttribute("href", dataStr);
+                node.setAttribute("download", "nexus_gym_backup.json");
+                document.body.appendChild(node);
+                node.click();
+                node.remove();
+                UI.toast('Backup exportado com sucesso!', 'success');
+            },
+            importData(event) {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const json = JSON.parse(e.target.result);
+                            this.saveAll(json);
+                            UI.toast('Dados importados com sucesso!', 'success');
+                            setTimeout(() => window.location.reload(), 1200);
+                        } catch (err) {
+                            UI.toast('Erro ao importar. Arquivo JSON corrompido.', 'error');
+                        }
+                    };
+                    reader.readAsText(file);
+                }
+            },
+            factoryReset() {
+                if(confirm('Aviso Crítico: Isso excluirá permanentemente todos os seus treinos e registros históricos.')) {
+                    localStorage.removeItem(this.KEY);
+                    window.location.reload();
+                }
+            }
+        };
+
+        // ==========================================
+        // 2. CONTROLADOR DE RENDERIZAÇÃO E INTERFACE (UI)
+        // ==========================================
+        const UI = {
+            switchView(viewId) {
+                document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+                const activeBtn = document.querySelector(`button[onclick="UI.switchView('${viewId}')"]`);
+                if(activeBtn) activeBtn.classList.add('active');
+
+                document.querySelectorAll('.view-section').forEach(sec => {
+                    sec.classList.add('hidden');
+                    sec.classList.remove('active');
+                });
+                const target = document.getElementById(`view-${viewId}`);
+                if(target) {
+                    target.classList.remove('hidden');
+                    target.classList.add('active');
+                    if(viewId === 'analytics') AppCharts.renderMainCharts();
+                }
+            },
+            openModal(id) {
+                const modal = document.getElementById(id);
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    modal.querySelector('div').classList.remove('scale-95');
+                }, 10);
+            },
+            closeModal(id) {
+                const modal = document.getElementById(id);
+                modal.classList.add('opacity-0');
+                modal.querySelector('div').classList.add('scale-95');
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            },
+            toast(msg, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const color = type === 'success' ? 'bg-nx-success' : (type === 'error' ? 'bg-nx-error' : 'bg-nx-brand');
+                
+                toast.className = `toast flex items-center gap-3 bg-nx-card border border-nx-sec px-4 py-3 rounded-xl shadow-xl text-sm font-medium z-50`;
+                toast.innerHTML = `<div class="w-2 h-2 rounded-full ${color}"></div> ${msg}`;
+                
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.classList.add('closing');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
+            },
+            updateDate() {
+                const options = { weekday: 'long', day: 'numeric', month: 'long' };
+                document.getElementById('date-display').textContent = new Date().toLocaleDateString('pt-BR', options);
+            }
+        };
+
+        // ==========================================
+        // 3. SESSÃO DE TREINOS (WORKOUTS)
+        // ==========================================
+        const Workouts = {
+            init() {
+                this.renderList();
+                this.renderToday();
+            },
+            renderList() {
+                const data = Storage.getAll();
+                const list = document.getElementById('workouts-list');
+                if(!list) return;
+
+                list.innerHTML = data.workouts.map(w => `
+                    <div class="bg-nx-card p-5 rounded-2xl border border-nx-sec hover:border-nx-brand transition-colors group">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <span class="text-xs font-bold text-nx-brand uppercase tracking-wider bg-nx-brand/10 px-2 py-1 rounded">${w.split}</span>
+                                <h3 class="text-xl font-bold mt-2 group-hover:text-nx-brand transition-colors">${w.name}</h3>
+                            </div>
+                            <button onclick="Workouts.delete(${w.id})" class="text-nx-muted hover:text-nx-error transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                        <div class="flex gap-4 text-sm text-nx-muted mb-4">
+                            <span class="flex items-center gap-1"><i data-lucide="target" class="w-4 h-4"></i> ${w.focus}</span>
+                            <span class="flex items-center gap-1"><i data-lucide="clock" class="w-4 h-4"></i> ${w.duration}</span>
+                        </div>
+                        <button onclick="Timer.start(60)" class="w-full bg-nx-sec hover:bg-nx-brand text-white py-2.5 rounded-xl transition-all font-medium text-sm flex items-center justify-center gap-2">
+                            <i data-lucide="play" class="w-4 h-4"></i> Iniciar Cronômetro de Descanso
+                        </button>
+                    </div>
+                `).join('') || '<p class="text-nx-muted">Crie seu primeiro bloco de treino.</p>';
+                lucide.createIcons();
+            },
+            renderToday() {
+                const data = Storage.getAll();
+                const container = document.getElementById('today-workout-container');
+                if(!container || data.workouts.length === 0) {
+                    if(container) container.innerHTML = `<p class="text-nx-muted text-sm">Nenhum treino programado.</p>`;
+                    return;
+                }
+                const w = data.workouts[0];
+                container.innerHTML = `
+                    <div class="flex justify-between items-center bg-nx-sec p-4 rounded-xl">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-nx-brand/20 rounded-full flex items-center justify-center text-nx-brand"><i data-lucide="dumbbell"></i></div>
+                            <div>
+                                <h4 class="font-bold text-base md:text-lg">${w.name}</h4>
+                                <p class="text-xs text-nx-muted">${w.split} • Foco: ${w.focus}</p>
+                            </div>
+                        </div>
+                        <button onclick="Timer.start(90)" class="bg-nx-brand hover:bg-nx-hover px-4 py-2 rounded-xl font-medium shadow-lg shadow-nx-brand/20 transition-all text-sm">Fazer Hoje</button>
+                    </div>
+                `;
+                lucide.createIcons();
+            },
+            save() {
+                const name = document.getElementById('workout-name').value;
+                const focus = document.getElementById('workout-focus').value;
+                const split = document.getElementById('workout-split').value;
+
+                if(!name) return UI.toast('Insira o nome do treino.', 'error');
+
+                const data = Storage.getAll();
+                data.workouts.push({ id: Date.now(), name, focus, split, duration: '60 min' });
+                Storage.saveAll(data);
+
+                UI.closeModal('modal-workout');
+                UI.toast('Plano de treino criado!', 'success');
+                document.getElementById('workout-name').value = '';
+                this.init();
+                Analytics.updateScore();
+            },
+            delete(id) {
+                if(confirm('Remover este treino definitivamente?')) {
+                    const data = Storage.getAll();
+                    data.workouts = data.workouts.filter(w => w.id !== id);
+                    Storage.saveAll(data);
+                    this.init();
+                    UI.toast('Treino removido do banco.', 'success');
+                    Analytics.updateScore();
+                }
+            }
+        };
+
+        // ==========================================
+        // 4. DIÁRIO NUTRICIONAL (NUTRITION)
+        // ==========================================
+        const Nutrition = {
+            init() { this.updateSummary(); },
+            updateSummary() {
+                const data = Storage.getAll();
+                const goal = data.user.calsGoal || 2500;
+                
+                const totalCals = data.meals.reduce((acc, cur) => acc + Number(cur.cals), 0);
+                const totalProt = data.meals.reduce((acc, cur) => acc + Number(cur.prot), 0);
+                const totalCarb = Math.round(totalCals * 0.45 / 4); 
+                const totalFat = Math.round(totalCals * 0.25 / 9);
+
+                document.getElementById('dash-cals').textContent = `${totalCals} / ${goal} Kcal`;
+                
+                if(document.getElementById('macro-cals')) {
+                    document.getElementById('macro-cals').textContent = totalCals;
+                    document.getElementById('macro-prot').textContent = `${totalProt}g`;
+                    document.getElementById('macro-carb').textContent = `${totalCarb}g`;
+                    document.getElementById('macro-fat').textContent = `${totalFat}g`;
+                }
+                this.renderMeals();
+            },
+            renderMeals() {
+                const list = document.getElementById('meals-list');
+                if(!list) return;
+
+                const data = Storage.getAll();
+                list.innerHTML = data.meals.map(m => `
+                    <div class="bg-nx-card p-4 rounded-xl border border-nx-sec flex justify-between items-center">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 bg-nx-sec rounded-full flex items-center justify-center text-nx-muted"><i data-lucide="utensils" class="w-5 h-5"></i></div>
+                            <div>
+                                <h4 class="font-bold">${m.name}</h4>
+                                <p class="text-xs text-nx-muted">${m.time || 'Registro'} • ${m.prot}g Proteína</p>
+                            </div>
+                        </div>
+                        <div class="text-right flex items-center gap-4">
+                            <p class="font-bold text-nx-success">${m.cals} kcal</p>
+                            <button onclick="Nutrition.delete(${m.id})" class="text-nx-muted hover:text-nx-error"><i data-lucide="x" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                `).join('') || '<p class="text-nx-muted text-sm">Nenhum alimento registrado hoje.</p>';
+                lucide.createIcons();
+            },
+            save() {
+                const name = document.getElementById('meal-name').value;
+                const cals = document.getElementById('meal-cals').value;
+                const prot = document.getElementById('meal-prot').value;
+
+                if(!name || !cals) return UI.toast('Preencha os campos obrigatórios.', 'error');
+
+                const data = Storage.getAll();
+                const now = new Date();
+                const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                
+                data.meals.push({ id: Date.now(), name, cals: Number(cals), prot: Number(prot || 0), time: timeStr });
+                Storage.saveAll(data);
+
+                UI.closeModal('modal-meal');
+                UI.toast('Refeição computada!', 'success');
+                document.getElementById('meal-name').value = '';
+                document.getElementById('meal-cals').value = '';
+                document.getElementById('meal-prot').value = '';
+                this.init();
+                Analytics.updateScore();
+            },
+            delete(id) {
+                const data = Storage.getAll();
+                data.meals = data.meals.filter(m => m.id !== id);
+                Storage.saveAll(data);
+                this.init();
+                UI.toast('Refeição excluída.', 'success');
+                Analytics.updateScore();
+            }
+        };
+
+        // ==========================================
+        // 5. CRONÔMETRO VOLANTE DE DESCANSO (TIMER)
+        // ==========================================
+        const Timer = {
+            interval: null,
+            timeLeft: 0,
+            start(seconds) {
+                this.timeLeft = seconds;
+                const widget = document.getElementById('global-timer');
+                const display = document.getElementById('timer-display');
+                
+                widget.classList.remove('translate-y-32');
+                UI.toast(`Descanso de ${seconds}s engajado`, 'info');
+
+                clearInterval(this.interval);
+                this.interval = setInterval(() => {
+                    this.timeLeft--;
+                    const m = Math.floor(this.timeLeft / 60).toString().padStart(2, '0');
+                    const s = (this.timeLeft % 60).toString().padStart(2, '0');
+                    display.textContent = `${m}:${s}`;
+
+                    if (this.timeLeft <= 0) {
+                        this.stop();
+                        this.triggerAlarm();
+                        UI.toast('Fim do descanso! Próxima série.', 'success');
+                    }
+                }, 1000);
+            },
+            stop() {
+                clearInterval(this.interval);
+                document.getElementById('global-timer').classAdd = document.getElementById('global-timer').classList.add('translate-y-32');
+            },
+            triggerAlarm() {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                if(!ctx) return;
+                const osc = ctx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, ctx.currentTime);
+                osc.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.4);
+            }
+        };
+
+        // ==========================================
+        // 6. MOTOR GRÁFICO (CHART.JS CONFIG)
+        // ==========================================
+        const AppCharts = {
+            initMini() {
+                const ctx = document.getElementById('miniChart');
+                if(!ctx) return;
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'],
+                        datasets: [{ data: [40, 85, 60, 90, 30, 0, 0], backgroundColor: '#9146FF', borderRadius: 4 }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { display: false }, x: { ticks: { color: '#ADADB8' }, grid: { display: false } } }
+                    }
+                });
+            },
+            renderMainCharts() {
+                const ctxVol = document.getElementById('chart-volume');
+                if(ctxVol && !Chart.getChart(ctxVol)) {
+                    new Chart(ctxVol, {
+                        type: 'line',
+                        data: {
+                            labels: ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4'],
+                            datasets: [{ label: 'Volume total (kg)', data: [4100, 4400, 4900, 5300], borderColor: '#9146FF', tension: 0.4, fill: false }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                    });
+                }
+                const ctxW = document.getElementById('chart-weight');
+                if(ctxW && !Chart.getChart(ctxW)) {
+                    new Chart(ctxW, {
+                        type: 'line',
+                        data: {
+                            labels: ['Mês 1', 'Mês 2', 'Mês 3', 'Mês 4'],
+                            datasets: [{ label: 'Peso Corporal', data: [79, 78.5, 77.9, 77.2], borderColor: '#4ade80', tension: 0.3 }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                    });
+                }
+            }
+        };
+
+        // ==========================================
+        // 7. SISTEMA CORE DE ENGENHARIA (ANALYTICS/HABITS)
+        // ==========================================
+        const Routines = {
+            checkHabit(name) {
+                UI.toast(`Hábito '${name}' validado e salvo!`, 'success');
+                Analytics.updateScore(true);
+            }
+        };
+
+        const Analytics = {
+            updateScore(bonus = false) {
+                const data = Storage.getAll();
+                let currentScore = data.score || 70;
+                if(bonus) currentScore = Math.min(100, currentScore + 2);
+                
+                document.getElementById('score-display').innerHTML = `<i data-lucide="zap" class="w-5 h-5 fill-nx-brand"></i> ${currentScore}`;
+                document.getElementById('streak-count').textContent = "14"; 
+                document.getElementById('week-workouts').textContent = data.workouts.length + 1;
+                document.getElementById('dash-weight').textContent = data.user.weight || 78;
+                
+                data.score = currentScore;
+                Storage.saveAll(data);
+                lucide.createIcons();
+            }
+        };
+
+        // ==========================================
+        // 8. ORQUESTRAÇÃO DE STARTUP DA APLICAÇÃO
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            Storage.init();
+            UI.updateDate();
+            
+            // Inicialização de Componentes Core
+            Workouts.init();
+            Nutrition.init();
+            Analytics.updateScore();
+            
+            setTimeout(() => { AppCharts.initMini(); }, 150);
+
+            // Ajuste dinâmico de Configurações Existentes
+            const setCals = document.getElementById('set-cals');
+            const setWeight = document.getElementById('set-weight');
+            const data = Storage.getAll();
+            
+            if(setCals) {
+                setCals.value = data.user.calsGoal || 2500;
+                setCals.addEventListener('change', (e) => {
+                    data.user.calsGoal = e.target.value;
+                    Storage.saveAll(data);
+                    Nutrition.updateSummary();
+                    UI.toast('Objetivo calórico ajustado.', 'success');
+                });
+            }
+            if(setWeight) {
+                setWeight.value = data.user.weight || 78;
+                setWeight.addEventListener('change', (e) => {
+                    data.user.weight = e.target.value;
+                    Storage.saveAll(data);
+                    Analytics.updateScore();
+                    UI.toast('Peso alvo modificado.', 'success');
+                });
+            }
+
+            // Inscrição do Service Worker para suporte PWA Completo
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            }
+        });
+    </script>
+</body>
+</html>
